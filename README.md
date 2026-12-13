@@ -10,7 +10,18 @@
 - 分别计算事实可信度与研究价值，保留未知项和信息覆盖率。
 - 提供创新药虚构案例、证据卡模板和 Python 评分工具。
 
-当前版本负责研究方法，不包含自动爬虫、行情服务、回测引擎或实盘交易。
+## v2 信息路径
+
+从[六条路径](references/collection.md)生成检索任务，读取可访问的原文，再将整理后的证据交给评分器。新版本保留 15 项判断和双评分，增加来源分组、时间和预期基线检查。旧输入可以继续读取，缺少核验记录时状态可能降级。
+
+```bash
+python scripts/collect.py plan "某型号" --track supply --market CN
+python scripts/collect.py registry NCT05201937 --out trial.json
+python scripts/score_cases.py assets/example-verified.json
+python -m unittest discover -s tests
+```
+
+plan 只生成计划。registry 可按编号读取临床登记，filings 可按 CIK 定位美股披露，inbox 整理本地来源。评论区、A 股和港股披露仍由研究者或智能体通过可访问页面及导出处理。当前版本不含常驻采集、回测或交易。
 
 ## 安装与调用
 
@@ -33,7 +44,7 @@
 
 ## 运行评分示例
 
-安装 Python 3。评分脚本仅使用标准库，无额外依赖。
+建议 Python 3.11 或更高。离线脚本只使用标准库，Windows 在线读取还使用系统 curl.exe。
 
 ```bash
 python scripts/score_cases.py assets/example-case.json

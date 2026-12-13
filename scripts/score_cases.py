@@ -5,7 +5,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-VERSION = "research-v1.0"
+VERSION = "research-v2.0"
 WEIGHTS = {
     "credibility": {
         "source_reliability": 15, "firsthand": 15, "domain_fit": 15,
@@ -49,6 +49,75 @@ def check_refs(refs, evidence_ids, label, required=False):
     require(not required or bool(refs), f"{label}: evidence required")
 
 
+def audit(case):
+    """Review the cited records, never infer independence from a domain or URL."""
+    rows = {r["id"]: r for r in case["evidence"]}
+    refs = case["gate_evidence"]
+    values = case["assessments"]
+    verified, watch = [], []
+
+    def usable(r):
+        return r["kind"] == "source" and r.get("access") == "full" and r.get("first_seen_at")
+
+    def sources(key):
+        return [rows[i] for i in refs[key] if usable(rows[i])]
+
+    corroboration = values["credibility"]["corroboration"]
+    facts = [r for r in sources("fact_status") if r["id"] in corroboration["evidence_refs"]]
+    roots, locators = {}, {}
+    for r in facts:
+        root, group = r.get("root_source_id"), r.get("independence_group_id")
+        if nonempty(root) and nonempty(group):
+            roots.setdefault(root.strip(), set()).add(group.strip())
+            locators.setdefault(r["locator"].strip(), set()).add(root.strip())
+    # Inconsistent grouping is itself unresolved. One root never supplies two votes.
+    groups = {next(iter(s)) for s in roots.values() if len(s) == 1}
+    if any(len(s) != 1 for s in roots.values()):
+        verified.append("同一根源的独立分组冲突")
+    if any(len(s) != 1 for s in locators.values()):
+        verified.append("同一原文定位被分成不同根源，请复核")
+    direct = any(r.get("direct_record") is True and nonempty(r.get("root_source_id")) for r in facts)
+    if len(groups) < 2 and not direct:
+        verified.append("需要直接原始记录或两组独立全文证据")
+    if (corroboration["value"] or 0) < 3:
+        verified.append("交叉验证不足")
+    if corroboration["value"] == 4 and len(groups) < 2:
+        verified.append("满分交叉验证缺少两组独立引用")
+    if not any(r.get("economic_link") is True and nonempty(r.get("root_source_id"))
+               for r in sources("mapping_verified")):
+        verified.append("缺少支持公司经济关系的全文记录")
+    if not any(rows[i]["kind"] == "search_log" for i in refs["counterevidence_checked"]):
+        verified.append("缺少反证检索日志")
+    if not any(rows[i]["kind"] in ("search_log", "analysis") for i in refs["material_contradiction_unresolved"]):
+        verified.append("缺少冲突复核记录")
+
+    baseline = sources("expectation_baseline_established")
+    gap = values["opportunity"]["expectation_gap"]
+    cited = set(gap["evidence_refs"])
+    before = [r for r in baseline if r["id"] in cited and r.get("role") == "baseline"]
+    after = [r for r in facts if r["id"] in cited and r.get("role") == "new"]
+    def published(r):
+        date = r.get("published_at")
+        if not nonempty(date) or len(date) <= 10:
+            return None
+        return timestamp(date, "published_at")
+    pairs = [(a, b) for a in before for b in after
+             if nonempty(a.get("root_source_id")) and nonempty(b.get("root_source_id"))
+             and a["locator"].strip() != b["locator"].strip()
+             and a["root_source_id"].strip() != b["root_source_id"].strip()
+             and nonempty(a.get("metric_key")) and a["metric_key"] == b.get("metric_key")
+             and published(a) and published(b) and published(a) < published(b)]
+    if not pairs:
+        watch.append("缺少同口径、公开时间可排序的事前基线和新增事实")
+    elif not any(a.get("baseline_type") in ("consensus", "pricing_model") for a, _ in pairs):
+        watch.append("代理基线只能支持观察，市场预期仍待核实")
+    if (gap["value"] or 0) < 3:
+        watch.append("预期差证据不足")
+    if (values["opportunity"]["materiality"]["value"] or 0) < 2:
+        watch.append("经济影响不足或未知")
+    return len(groups), verified, watch
+
+
 def score_case(case):
     require(isinstance(case, dict), "case must be an object")
     require(nonempty(case.get("case_id")), "case_id required")
@@ -63,8 +132,17 @@ def score_case(case):
         require(item.get("kind") in ("source", "search_log", "analysis"), f"{eid}: invalid kind")
         require(nonempty(item.get("locator")), f"{eid}: locator required")
         require(nonempty(item.get("summary")), f"{eid}: summary required")
-        require(timestamp(item.get("available_at"), f"{eid}.available_at") <= cutoff,
+        available = timestamp(item.get("available_at"), f"{eid}.available_at")
+        require(available <= cutoff,
                 f"{eid}: evidence is later than as_of")
+        for field in ("first_seen_at", "retrieved_at", "published_at"):
+            value = item.get(field)
+            if value is None:
+                continue
+            if field == "published_at" and isinstance(value, str) and len(value) == 10:
+                require(datetime.fromisoformat(value).date() <= available.date(), f"{eid}: future date")
+            else:
+                require(timestamp(value, field) <= available, f"{eid}: {field} later than available_at")
         ids.add(eid)
 
     assessments = case.get("assessments")
@@ -121,6 +199,7 @@ def score_case(case):
     require(gates["expectation_baseline_established"] is not True or gap is not None,
             "established baseline requires an assessed expectation_gap")
 
+    group_count, missing, watch = audit(case)
     reasons = []
     if gates["fact_status"] == "refuted":
         state, reasons = "rejected", ["关键事实已被反证推翻"]
@@ -135,9 +214,11 @@ def score_case(case):
         ):
             if not ok:
                 reasons.append(reason)
+        reasons.extend(missing)
         if reasons:
             state = "needs_verification"
         else:
+            reasons.extend(watch)
             if gates["expectation_baseline_established"] is not True:
                 reasons.append("缺少可比较的同期预期基线")
             for group, score in scores.items():
@@ -151,6 +232,7 @@ def score_case(case):
     return {
         "case_id": case["case_id"], "as_of": case["as_of"], "rule_version": VERSION,
         "scores": scores, "research_state": state, "state_reasons": reasons,
+        "independent_fact_groups": group_count, "watch_reasons": watch,
     }
 
 

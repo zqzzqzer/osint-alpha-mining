@@ -31,7 +31,25 @@ root_source_id 标识原始出处；independence_group_id 标识经核验可视�
 
 fact_status 取 unverified/corroborated/conflicted/refuted；其余 gate 取 true/false/null。脚本只检查字段、范围、时间和引用存在，不验证原文真实性或 gate 的人工结论。
 
-评分公式版本写入输出。自定义权重与阈值时，先在本项目另存并版本化规则和脚本，再用同一批输入复核，不悄悄修改已发布规则。默认版本 research-v1.0。
+当前版本 research-v2.0 保留旧权重。旧案例可读，缺少以下字段的历史高分记录可能降为待核验。保留历史结论，重新运行时另建版本。
+
+## 收集与核验的交接
+
+inbox 输入为 JSON 数组，取每一项的 id、kind=source、locator、summary、lane、access、first_seen_at、available_at。lane 取 discovery、primary、crosscheck、counter、mapping、baseline。access 取 full、index、snippet、blocked 或 unknown。只将实际读到原始内容的材料标 full。可附 excerpt、retrieved_at、published_at。输出 evidence 数组可直接用作评分输入的一部分。检索日志和分析另加，均需自己的 id、kind、locator、summary 和 available_at。
+
+available_at 不早于同一版本的公开、首次发现和读取时点。用带时区的时间。published_at 仅精确到日可保留日期，无法据此判定严格的公开先后。不得用今天的阅读时间回填过去。历史回放应使用当时的快照。
+
+按每个关键命题建立一条 case，在原始记录上补以下标注。见[完整虚构示例](../assets/example-verified.json)。
+
+| 用途 | 字段及引用 |
+|---|---|
+| 核验事实 | 全文标 root_source_id、independence_group_id。分组依据保存在证据卡。未知组为 null。直接证明该命题的正式原始记录可标 direct_record=true。fact_status 与 corroboration 同时引用对应来源 |
+| 经济关联 | 在 mapping_verified 引用的全文上标 economic_link=true，附权利或者供货对应段落 |
+| 反证及冲突 | counterevidence_checked 引用 search_log，material_contradiction_unresolved 引用 search_log 或 analysis。即使结论为无重大冲突，也记录已查范围 |
+| 事前预期 | role=baseline 的全文记录由 expectation_baseline_established 引用。baseline_type 取 consensus、pricing_model、guidance、history 或 scenario。只将有公开可复核的市场输入和方法的定价模型标为 pricing_model |
+| 同口径比较 | expectation_gap 同时引用上述基线和 role=new 的事实记录。两条使用不同原始材料 ID、准确 published_at 及相同 metric_key，按主体、产品、地区、期间、指标、单位生成。预测时间必须早于新增事实公开时间 |
+
+独立性按信息生产过程判断。同一定位分成不同根源需复核。多份材料收在同一页时用版本、页码或段落精确定位。经济关系证据也要提供 root_source_id。研究者须核实原文并记录分组理由，不能用不同的编号制造独立性。分别记录模型实际标识、规则版本、检索时间与失败路径。
 
 ## 输出解释
 
