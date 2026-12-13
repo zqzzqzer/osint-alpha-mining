@@ -1,0 +1,176 @@
+{
+  "case_id": "SYNTHETIC-SUPPLY-002",
+  "as_of": "2026-10-01T10:00:00+08:00",
+  "evidence": [
+    {
+      "id": "A",
+      "summary": "虚构客户验收记录，甲厂二季度交付 X 型终端 120 万台。",
+      "kind": "source",
+      "access": "full",
+      "lane": "primary",
+      "locator": "synthetic://A",
+      "available_at": "2026-09-30T12:00:00+08:00",
+      "first_seen_at": "2026-09-30T12:00:00+08:00",
+      "root_source_id": "receipt",
+      "independence_group_id": "client",
+      "published_at": "2026-09-01T08:00:00+08:00",
+      "role": "new",
+      "metric_key": "虚构甲厂|X型终端|2026Q2|交付|万台"
+    },
+    {
+      "id": "B",
+      "summary": "虚构独立出货审计，按同一验收口径确认 120 万台。",
+      "kind": "source",
+      "access": "full",
+      "lane": "crosscheck",
+      "locator": "synthetic://B",
+      "available_at": "2026-09-30T12:00:00+08:00",
+      "first_seen_at": "2026-09-30T12:00:00+08:00",
+      "root_source_id": "audit",
+      "independence_group_id": "audit"
+    },
+    {
+      "id": "M",
+      "summary": "虚构合同及财报，甲厂拥有产品权益，收入占比 30%。",
+      "kind": "source",
+      "access": "full",
+      "lane": "mapping",
+      "locator": "synthetic://M",
+      "available_at": "2026-09-30T12:00:00+08:00",
+      "first_seen_at": "2026-09-30T12:00:00+08:00",
+      "economic_link": true,
+      "root_source_id": "contract"
+    },
+    {
+      "id": "P",
+      "summary": "虚构事前同口径 5 家机构预测，范围 95 至 105 万台，中位数 100 万台。",
+      "kind": "source",
+      "access": "full",
+      "lane": "baseline",
+      "locator": "synthetic://P",
+      "available_at": "2026-09-30T12:00:00+08:00",
+      "first_seen_at": "2026-09-30T12:00:00+08:00",
+      "root_source_id": "survey",
+      "role": "baseline",
+      "published_at": "2026-08-01T08:00:00+08:00",
+      "baseline_type": "consensus",
+      "metric_key": "虚构甲厂|X型终端|2026Q2|交付|万台"
+    },
+    {
+      "id": "L",
+      "kind": "search_log",
+      "summary": "虚构记录，复核退货、跨期和单位，未见重大冲突。",
+      "locator": "synthetic://log",
+      "available_at": "2026-09-30T12:00:00+08:00"
+    }
+  ],
+  "assessments": {
+    "credibility": {
+      "source_reliability": {
+        "value": 3,
+        "reason": "验收及审计有原记录",
+        "evidence_refs": [
+          "A",
+          "B"
+        ]
+      },
+      "firsthand": {
+        "value": 4,
+        "reason": "验收方记录自身业务",
+        "evidence_refs": [
+          "A"
+        ]
+      },
+      "domain_fit": {
+        "value": 3,
+        "reason": "审计事项与核验指标匹配",
+        "evidence_refs": [
+          "B"
+        ]
+      },
+      "verifiability": {
+        "value": 4,
+        "reason": "时期、单位及产品明确",
+        "evidence_refs": [
+          "A",
+          "B"
+        ]
+      },
+      "corroboration": {
+        "value": 4,
+        "reason": "验收与独立审计两条路径",
+        "evidence_refs": [
+          "A",
+          "B"
+        ]
+      },
+      "incentive_transparency": {
+        "value": null,
+        "reason": "缺少利益披露",
+        "evidence_refs": []
+      }
+    },
+    "opportunity": {
+      "novelty": {
+        "value": 3,
+        "reason": "实际数新增",
+        "evidence_refs": [
+          "A",
+          "P"
+        ]
+      },
+      "expectation_gap": {
+        "value": 4,
+        "reason": "高出事前中位数 20%，超出预测区间",
+        "evidence_refs": [
+          "A",
+          "P"
+        ]
+      },
+      "materiality": {
+        "value": 3,
+        "reason": "产品收入占比三成，尚缺利润弹性",
+        "evidence_refs": [
+          "M"
+        ]
+      },
+      "timeliness": {
+        "value": 3,
+        "reason": "仍在设定的季度研究窗口内",
+        "evidence_refs": [
+          "A"
+        ]
+      },
+      "scarcity": {
+        "value": null,
+        "reason": "无法衡量市场传播范围",
+        "evidence_refs": []
+      }
+    }
+  },
+  "gates": {
+    "fact_status": "corroborated",
+    "mapping_verified": true,
+    "counterevidence_checked": true,
+    "material_contradiction_unresolved": false,
+    "expectation_baseline_established": true
+  },
+  "gate_evidence": {
+    "fact_status": [
+      "A",
+      "B"
+    ],
+    "material_contradiction_unresolved": [
+      "L"
+    ],
+    "mapping_verified": [
+      "M"
+    ],
+    "expectation_baseline_established": [
+      "P"
+    ],
+    "counterevidence_checked": [
+      "L"
+    ]
+  }
+}

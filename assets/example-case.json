@@ -7,7 +7,12 @@
       "kind": "source",
       "locator": "synthetic://comment/001",
       "summary": "虚构练习：发言者自称家属正在参加 X 药三期，感觉改善。没有实际来源，不能作为研究发现。",
-      "available_at": "2026-10-01T09:00:00+08:00"
+      "available_at": "2026-10-01T09:00:00+08:00",
+      "first_seen_at": "2026-10-01T09:00:00+08:00",
+      "access": "full",
+      "lane": "discovery",
+      "root_source_id": "original-comment",
+      "independence_group_id": null
     }
   ],
   "assessments": {
